@@ -77,6 +77,21 @@ index.html
         <div id="pecahan-bmi" style="margin-top: 10px; font-size: 13px; line-height: 1.6;">-</div>
       </div>
     </div>
+    <!-- 3 Graf Pecahan Status Antropometri -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 my-6">
+  <div class="bg-white p-4 rounded-xl shadow border border-slate-200">
+    <h3 class="text-sm font-bold text-slate-700 mb-2 text-center">Pecahan Status Berat</h3>
+    <canvas id="grafStatusBerat" height="180"></canvas>
+  </div>
+  <div class="bg-white p-4 rounded-xl shadow border border-slate-200">
+    <h3 class="text-sm font-bold text-slate-700 mb-2 text-center">Pecahan Status Tinggi</h3>
+    <canvas id="grafStatusTinggi" height="180"></canvas>
+  </div>
+  <div class="bg-white p-4 rounded-xl shadow border border-slate-200">
+    <h3 class="text-sm font-bold text-slate-700 mb-2 text-center">Pecahan Status BMI</h3>
+    <canvas id="grafStatusBMI" height="180"></canvas>
+  </div>
+</div>
 
     <div class="filter-bar">
       <input type="text" id="carian" placeholder="Cari Nama, No. MYKID, atau ZON..." oninput="paparJadual()">
@@ -433,5 +448,69 @@ index.html
 
     muatData();
   </script>
+  <script src="https://jsdelivr.net"></script>
+<script>
+  let cartaBerat = null, cartaTinggi = null, cartaBMI = null;
+
+  function kemasKiniGrafDariJadual() {
+    const badanJadual = document.querySelector("table tbody");
+    if (!badanJadual) return;
+
+    const kiraanBerat = {}, kiraanTinggi = {}, kiraanBMI = {};
+    const baris = badanJadual.querySelectorAll("tr");
+
+    baris.forEach(tr => {
+      if (tr.style.display === "none" || tr.cells.length < 17) return;
+
+      const sBerat = tr.cells[12].innerText.trim() || "Tiada Rekod";
+      const sTinggi = tr.cells[14].innerText.trim() || "Tiada Rekod";
+      const sBMI = tr.cells[16].innerText.trim() || "Tiada Rekod";
+
+      kiraanBerat[sBerat] = (kiraanBerat[sBerat] || 0) + 1;
+      kiraanTinggi[sTinggi] = (kiraanTinggi[sTinggi] || 0) + 1;
+      kiraanBMI[sBMI] = (kiraanBMI[sBMI] || 0) + 1;
+    });
+
+    cartaBerat = lukisBar("grafStatusBerat", cartaBerat, kiraanBerat, ["#0d9488", "#f59e0b", "#ef4444", "#3b82f6"]);
+    cartaTinggi = lukisBar("grafStatusTinggi", cartaTinggi, kiraanTinggi, ["#0284c7", "#f97316", "#10b981", "#e11d48"]);
+    cartaBMI = lukisBar("grafStatusBMI", cartaBMI, kiraanBMI, ["#10b981", "#f59e0b", "#ef4444", "#06b6d4"]);
+  }
+
+  function lukisBar(idKanvas, cartaLama, dataObjek, warna) {
+    const kanvas = document.getElementById(idKanvas);
+    if (!kanvas || Object.keys(dataObjek).length === 0) return cartaLama;
+    if (cartaLama) cartaLama.destroy();
+
+    const label = Object.keys(dataObjek);
+    const nilai = Object.values(dataObjek);
+
+    return new Chart(kanvas, {
+      type: "bar",
+      data: {
+        labels: label,
+        datasets: [{
+          label: "Bilangan",
+          data: nilai,
+          backgroundColor: warna.slice(0, label.length),
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+      }
+    });
+  }
+
+  window.addEventListener("load", () => {
+    const badanJadual = document.querySelector("table tbody");
+    if (badanJadual) {
+      const pemerhati = new MutationObserver(() => kemasKiniGrafDariJadual());
+      pemerhati.observe(badanJadual, { childList: true, subtree: true });
+      setTimeout(kemasKiniGrafDariJadual, 1500);
+    }
+  });
+</script>
 </body>
 </html>
